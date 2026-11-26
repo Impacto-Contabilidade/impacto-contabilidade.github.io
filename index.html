@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Simulador de jornada 5x2 • Impacto Contabilidade</title>
+  <meta name="description" content="Veja como fica o novo horário com duas folgas semanais.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:url" content="https://impacto-contabilidade.github.io/">
+  <meta property="og:title" content="Simulador de jornada 5x2 • Impacto Contabilidade">
+  <meta property="og:description" content="Veja como fica o novo horário com duas folgas semanais.">
+  <meta property="og:image" content="https://impacto-contabilidade.github.io/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Impacto Contabilidade: Simulador de jornada 5x2">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <!-- Aplica o tema salvo antes da primeira renderização para evitar flash visual -->
   <script>
@@ -18,27 +28,12 @@
       }
     })();
   </script>
-  <!-- Tailwind CSS via CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
   <!-- jsPDF para geração e download direto do PDF em memória (compatível com Google Sites) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="jspdf.umd.min.js"></script>
   <!-- Google Fonts: Inter e Montserrat (tipografia geométrica fiel à marca Impacto) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@400;500;700;800;900&display=swap" rel="stylesheet">
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            brand: ['Montserrat', 'sans-serif'],
-          }
-        }
-      }
-    }
-  </script>
 
   <style>
     /* ======================================================================= */
@@ -490,6 +485,10 @@
       .app-body main > * { animation: none; }
     }
   </style>
+  <!-- Gerado com tailwindcss@3.4.17 a partir deste arquivo. Classe nova do Tailwind exige gerar de novo:
+       npx tailwindcss@3.4.17 -i entrada.css --content index.html -o tailwind.css --minify (fontes: sans=Inter, brand=Montserrat)
+       Fica depois do <style> para manter a mesma ordem de prioridade que o CDN usava. -->
+  <link rel="stylesheet" href="tailwind.css">
 </head>
 <body class="app-body min-h-screen antialiased pb-14 transition-colors duration-150">
 
