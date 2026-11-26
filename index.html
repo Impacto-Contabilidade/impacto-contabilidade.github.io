@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Simulador de jornada 5x2 • Impacto Contabilidade</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <!-- Aplica o tema salvo antes da primeira renderização para evitar flash visual -->
   <script>
     (function () {
@@ -452,6 +453,41 @@
       .text-offday-accent {
         color: #D96514 !important;
       }
+    }
+
+    /* Animações leves */
+    .app-body button {
+      transition-property: transform, color, background-color, border-color, box-shadow;
+      transition-duration: 150ms;
+      transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .app-body button:hover { transform: translateY(-1px); }
+    }
+
+    .app-body button:active { transform: scale(0.97); }
+
+    /* Entrada suave só no carregamento; as linhas recriadas a cada cálculo não animam */
+    @keyframes entrada {
+      from { opacity: 0; transform: translateY(8px); }
+    }
+
+    .app-body main > * { animation: entrada 280ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+    .app-body main > :nth-child(3) { animation-delay: 40ms; }
+    .app-body main > :nth-child(4) { animation-delay: 80ms; }
+    .app-body main > :nth-child(5) { animation-delay: 120ms; }
+    .app-body main > :nth-child(6) { animation-delay: 160ms; }
+    .app-body main > :nth-child(n+7) { animation-delay: 200ms; }
+
+    @media (prefers-reduced-motion: reduce) {
+      @keyframes entrada { from { opacity: 0; } }
+      .app-body button:hover,
+      .app-body button:active { transform: none; }
+    }
+
+    @media print {
+      .app-body main > * { animation: none; }
     }
   </style>
 </head>
