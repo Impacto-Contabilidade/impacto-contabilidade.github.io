@@ -1,0 +1,2039 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de jornada 5x2 • Impacto Contabilidade</title>
+  <!-- Aplica o tema salvo antes da primeira renderização para evitar flash visual -->
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('impacto_simulador_theme');
+        if (savedTheme === 'light' || savedTheme === 'dark') {
+          document.documentElement.setAttribute('data-theme', savedTheme);
+        }
+      } catch (e) {
+        // Fallback seguro para tema escuro
+      }
+    })();
+  </script>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- jsPDF para geração e download direto do PDF em memória (compatível com Google Sites) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- Google Fonts: Inter e Montserrat (tipografia geométrica fiel à marca Impacto) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            brand: ['Montserrat', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* ======================================================================= */
+    /* VARIÁVEIS CSS DE TEMA (ESCURO PADRÃO E CLARO)                           */
+    /* ======================================================================= */
+    :root,
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg-page: #121215;
+      --bg-header: #1E1E24;
+      --border-header: #2C2C34;
+      --shadow-header: none;
+      --bg-card: #1B1B20;
+      --bg-card-hover: #23232A;
+      --border-card: #2C2C34;
+      --shadow-card: none;
+      --bg-input: #141418;
+      --border-input: #32323C;
+      --bg-offday: #261E19;
+      --border-offday: #5A3821;
+      --accent-offday: #F27B21;
+      --bg-selected: #261E19;
+      --border-selected: #F27B21;
+      --text-primary: #F4F4F6;
+      --text-secondary: #A1A1AA;
+      --text-muted: #71717A;
+      --brand-orange: #F27B21;
+      --brand-orange-hover: #FF8C36;
+      --brand-text-on-orange: #18181B;
+      --logo-wordmark: #F4F4F6;
+      --badge-ok-bg: #132E1F;
+      --badge-ok-text: #4ADE80;
+      --badge-ok-border: #22543D;
+      --bar-ok: #4ADE80;
+      --badge-warn-bg: rgba(245, 158, 11, 0.15);
+      --badge-warn-text: #FCD34D;
+      --badge-warn-border: rgba(245, 158, 11, 0.4);
+      --bar-warn: #F27B21;
+      --badge-err-bg: rgba(244, 63, 94, 0.15);
+      --badge-err-text: #FDA4AF;
+      --badge-err-border: rgba(244, 63, 94, 0.4);
+      --bar-err: #FB7185;
+      --alert-bg: rgba(245, 158, 11, 0.14);
+      --alert-border: rgba(245, 158, 11, 0.4);
+      --alert-text: #FDE68A;
+      --divider-table: rgba(44, 44, 52, 0.85);
+    }
+
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg-page: #F4F5F7;
+      --bg-header: #FFFFFF;
+      --border-header: #E2E5EC;
+      --shadow-header: 0 1px 3px rgba(16, 24, 40, 0.05);
+      --bg-card: #FFFFFF;
+      --bg-card-hover: #F9FAFB;
+      --border-card: #E2E5EC;
+      --shadow-card: 0 1px 3px rgba(16, 24, 40, 0.04);
+      --bg-input: #F9FAFB;
+      --border-input: #D1D5DF;
+      --bg-offday: #FFF4EC;
+      --border-offday: #F5B88C;
+      --accent-offday: #D96514;
+      --bg-selected: #FFF4EC;
+      --border-selected: #F27B21;
+      --text-primary: #1E2025;
+      --text-secondary: #525866;
+      --text-muted: #7A8191;
+      --brand-orange: #F27B21;
+      --brand-orange-hover: #DF6A12;
+      --brand-text-on-orange: #18181B;
+      --logo-wordmark: #3A3A3A;
+      --badge-ok-bg: #ECFDF3;
+      --badge-ok-text: #027A48;
+      --badge-ok-border: #A6F4C5;
+      --bar-ok: #12B76A;
+      --badge-warn-bg: #FFFAEB;
+      --badge-warn-text: #B54708;
+      --badge-warn-border: #FEDF89;
+      --bar-warn: #F27B21;
+      --badge-err-bg: #FEF3F2;
+      --badge-err-text: #B42318;
+      --badge-err-border: #FECDCA;
+      --bar-err: #F04438;
+      --alert-bg: #FFFAEB;
+      --alert-border: #FEDF89;
+      --alert-text: #93370D;
+      --divider-table: #E2E5EC;
+    }
+
+    /* Superfícies e componentes orientados 100% por variáveis CSS */
+    .app-body {
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+    }
+
+    .app-body ::selection {
+      background-color: var(--brand-orange);
+      color: var(--brand-text-on-orange);
+    }
+
+    .app-header {
+      background-color: var(--bg-header);
+      border-bottom: 1px solid var(--border-header);
+      box-shadow: var(--shadow-header);
+    }
+
+    .logo-wordmark-impacto {
+      color: var(--logo-wordmark);
+    }
+
+    .logo-submark-impacto {
+      color: var(--brand-orange);
+    }
+
+    .surface-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-card);
+      box-shadow: var(--shadow-card);
+    }
+
+    .surface-input {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-input);
+      color: var(--text-primary);
+    }
+
+    .surface-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .surface-input:focus {
+      border-color: var(--brand-orange);
+    }
+
+    .surface-input-locked {
+      border-color: var(--border-selected);
+    }
+
+    .option-card {
+      background-color: var(--bg-input);
+      border: 1.5px solid var(--border-input);
+      color: var(--text-primary);
+    }
+
+    .option-card:hover {
+      border-color: rgba(242, 123, 33, 0.55);
+    }
+
+    .option-card-selected {
+      background-color: var(--bg-selected);
+      border: 1.5px solid var(--border-selected);
+      color: var(--text-primary);
+    }
+
+    .day-card-work {
+      background-color: var(--bg-input);
+      border: 1.5px solid var(--border-input);
+      color: var(--text-primary);
+    }
+
+    .day-card-work:hover {
+      border-color: rgba(242, 123, 33, 0.55);
+    }
+
+    .day-card-off {
+      background-color: var(--bg-offday);
+      border: 1.5px solid var(--border-offday);
+      color: var(--text-primary);
+    }
+
+    .day-card-off-label {
+      color: var(--accent-offday);
+    }
+
+    .tab-btn-active {
+      background-color: var(--brand-orange);
+      border: 1px solid var(--brand-orange);
+      color: var(--brand-text-on-orange);
+    }
+
+    .tab-btn-inactive {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-card);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-card);
+    }
+
+    .tab-btn-inactive:hover {
+      border-color: rgba(242, 123, 33, 0.6);
+    }
+
+    .btn-primary-brand {
+      background-color: var(--brand-orange);
+      color: var(--brand-text-on-orange);
+    }
+
+    .btn-primary-brand:hover {
+      background-color: var(--brand-orange-hover);
+    }
+
+    .btn-secondary-surface {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-card);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-card);
+    }
+
+    .btn-secondary-surface:hover {
+      background-color: var(--bg-card-hover);
+      border-color: rgba(242, 123, 33, 0.6);
+    }
+
+    .theme-toggle-btn {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-input);
+      color: var(--text-primary);
+    }
+
+    .theme-toggle-btn:hover {
+      border-color: var(--brand-orange);
+    }
+
+    .pill-neutral {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-input);
+      color: var(--text-secondary);
+    }
+
+    .pill-neutral:hover {
+      border-color: var(--brand-orange);
+      color: var(--text-primary);
+    }
+
+    .pill-locked {
+      background-color: var(--bg-offday);
+      border: 1px solid var(--border-selected);
+      color: var(--accent-offday);
+    }
+
+    .text-primary-var {
+      color: var(--text-primary);
+    }
+
+    .text-secondary-var {
+      color: var(--text-secondary);
+    }
+
+    .text-muted-var {
+      color: var(--text-muted);
+    }
+
+    .text-brand-var {
+      color: var(--brand-orange);
+    }
+
+    .text-offday-accent {
+      color: var(--accent-offday);
+    }
+
+    .progress-track {
+      background-color: var(--bg-input);
+    }
+
+    .badge-status-ok {
+      background-color: var(--badge-ok-bg);
+      color: var(--badge-ok-text);
+      border: 1px solid var(--badge-ok-border);
+    }
+
+    .badge-status-warn {
+      background-color: var(--badge-warn-bg);
+      color: var(--badge-warn-text);
+      border: 1px solid var(--badge-warn-border);
+    }
+
+    .badge-status-err {
+      background-color: var(--badge-err-bg);
+      color: var(--badge-err-text);
+      border: 1px solid var(--badge-err-border);
+    }
+
+    .alert-box-var {
+      background-color: var(--alert-bg);
+      border: 1px solid var(--alert-border);
+      color: var(--alert-text);
+    }
+
+    .clt-banner-var {
+      background-color: var(--bg-offday);
+      border: 1px solid var(--border-offday);
+      color: var(--text-primary);
+    }
+
+    .table-header-row {
+      border-bottom: 1px solid var(--border-card);
+      color: var(--text-secondary);
+    }
+
+    .table-body-divider > tr + tr {
+      border-top: 1px solid var(--divider-table);
+    }
+
+    .table-footer-row {
+      border-top: 1px solid var(--border-card);
+    }
+
+    .toast-var {
+      background-color: var(--bg-header);
+      border: 1px solid var(--brand-orange);
+      color: var(--text-primary);
+    }
+
+    /* Ícones nativos dos inputs de horário sincronizados com color-scheme do tema */
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      opacity: 0.85;
+      cursor: pointer;
+    }
+
+    input[type="time"]::-webkit-calendar-picker-indicator:hover {
+      opacity: 1;
+    }
+
+    /* Folha de estilo dedicada para exportação executiva em PDF via window.print() */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm;
+      }
+
+      :root,
+      [data-theme="dark"],
+      [data-theme="light"] {
+        color-scheme: light !important;
+      }
+
+      body.app-body {
+        background-color: #FFFFFF !important;
+        color: #111827 !important;
+        padding-bottom: 0 !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      header.app-header {
+        background-color: #FFFFFF !important;
+        border-bottom: 2px solid #F27B21 !important;
+        box-shadow: none !important;
+        padding-top: 0 !important;
+        padding-bottom: 14px !important;
+        margin-bottom: 16px !important;
+      }
+
+      .logo-wordmark-impacto {
+        color: #3A3A3A !important;
+      }
+
+      .text-primary-var {
+        color: #111827 !important;
+      }
+
+      .text-secondary-var,
+      .text-muted-var {
+        color: #4B5563 !important;
+      }
+
+      .surface-card {
+        background-color: #FFFFFF !important;
+        border: 1px solid #D1D5DB !important;
+        border-radius: 10px !important;
+        color: #111827 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+
+      .surface-input,
+      input[type="time"] {
+        color-scheme: light !important;
+        background-color: #F9FAFB !important;
+        border: 1px solid #D1D5DB !important;
+        color: #111827 !important;
+      }
+
+      input[type="time"]::-webkit-calendar-picker-indicator {
+        display: none !important;
+      }
+
+      .option-card {
+        background-color: #F9FAFB !important;
+        border: 1px solid #D1D5DB !important;
+        color: #111827 !important;
+      }
+
+      .option-card-selected,
+      .day-card-off,
+      .clt-banner-var,
+      .print-offday-row {
+        background-color: #FFF4EC !important;
+        border-color: #F27B21 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .day-card-work {
+        background-color: #F9FAFB !important;
+        border-color: #D1D5DB !important;
+      }
+
+      .day-card-off-label,
+      .text-offday-accent {
+        color: #D96514 !important;
+      }
+    }
+  </style>
+</head>
+<body class="app-body min-h-screen antialiased pb-14 transition-colors duration-150">
+
+  <!-- ======================================================================= -->
+  <!-- CABEÇALHO SUPERIOR (Adaptável ao Tema + Logo Impacto Contabilidade)      -->
+  <!-- ======================================================================= -->
+  <header class="app-header transition-colors duration-150">
+    <div class="max-w-[820px] mx-auto px-4 sm:px-5 py-5 sm:py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      
+      <!-- Logotipo Vetorial Oficial da Impacto Contabilidade -->
+      <div class="flex items-center gap-3.5 shrink-0">
+        <!-- Emblema Circular Laranja + "i" Cinza-Chumbo Fiel ao Anexo -->
+        <svg class="w-12 h-12 sm:w-[54px] sm:h-[54px] shrink-0" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Símbolo Impacto Contabilidade">
+          <!-- Disco circular laranja com recorte inferior característico -->
+          <path d="M 48.4 9 A 41 41 0 1 0 55.2 90.4 L 55.2 82.8 A 41 41 0 0 0 51.6 9 Z" fill="#F27B21" />
+          <!-- Fenda vertical branca no topo (12h) -->
+          <rect x="48.4" y="8" width="3.2" height="14" fill="#FFFFFF" />
+          <!-- Anel circular branco superior -->
+          <circle cx="50" cy="35" r="16.5" fill="#FFFFFF" />
+          <!-- Conexão fluida branca em "S" e contorno branco da haste -->
+          <path d="M 33.8 38.2 C 34.6 47.2, 40.2 50.2, 40.2 57.2 L 40.2 76.8 C 40.2 83.8, 44.2 86.8, 50 86.8 C 55.8 86.8, 59.5 83.8, 59.5 76.8 L 59.5 55.2 C 59.5 49.2, 55.2 47.2, 49.2 47.2 L 42 47.2 Z" fill="#FFFFFF" />
+          <!-- Ponte laranja entrando pela direita entre o ponto e a haste -->
+          <path d="M 66.2 38.8 C 64.2 46.2, 58.2 49.2, 49 49.2 C 45 49.2, 42.6 50.6, 42.6 52.6 L 62.2 52.6 L 66.2 38.8 Z" fill="#F27B21" />
+          <!-- Ponto circular sólido cinza-chumbo (#3A3A3A) -->
+          <circle cx="50" cy="35" r="9.4" fill="#3A3A3A" />
+          <!-- Haste vertical arredondada cinza-chumbo (#3A3A3A) -->
+          <path d="M 43.3 55.5 C 43.3 52.3, 46.1 51.6, 50.5 52.3 C 54.4 52.9, 56.2 54.3, 56.2 57.5 L 56.2 76.4 C 56.2 81.1, 53.8 83.1, 50 83.1 C 45.9 83.1, 43.3 81.1, 43.3 76.4 Z" fill="#3A3A3A" />
+        </svg>
+
+        <!-- Tipografia Oficial: IMPACTO + CONTABILIDADE alinhado à direita -->
+        <div class="inline-flex flex-col select-none">
+          <span class="logo-wordmark-impacto font-brand font-extrabold text-[23px] sm:text-[26px] tracking-[0.02em] leading-none transition-colors duration-150">
+            IMPACTO
+          </span>
+          <span class="logo-submark-impacto font-brand font-medium text-[9.5px] sm:text-[10.5px] tracking-[0.21em] text-right leading-none mt-1 -mr-[0.21em]">
+            CONTABILIDADE
+          </span>
+        </div>
+      </div>
+
+      <!-- Título, Botão Seletor de Tema e Subtítulo à Direita -->
+      <div class="flex flex-col items-center sm:items-end gap-1.5">
+        <div class="flex flex-col-reverse sm:flex-row items-center gap-2.5 sm:gap-3">
+          <h1 class="text-primary-var text-[22px] sm:text-[26px] font-extrabold tracking-tight leading-tight text-center sm:text-right">
+            Simulador de jornada 5x2
+          </h1>
+          <button
+            type="button"
+            id="themeToggleBtn"
+            onclick="toggleTheme()"
+            aria-label="Alternar para tema claro"
+            class="no-print theme-toggle-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-150 shrink-0"
+          >
+            <!-- Ícone Sol (visível no tema escuro) -->
+            <svg id="themeIconSun" class="w-3.5 h-3.5 text-brand-var" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <!-- Ícone Lua (visível no tema claro) -->
+            <svg id="themeIconMoon" class="hidden w-3.5 h-3.5 text-brand-var" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+            <span id="themeToggleText">Tema claro</span>
+          </button>
+        </div>
+        <p class="text-secondary-var text-xs sm:text-sm text-center sm:text-right">
+          Veja como fica o novo horário com duas folgas semanais.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- CONTAINER PRINCIPAL (max-width: 820px)                                  -->
+  <!-- ======================================================================= -->
+  <main class="max-w-[820px] mx-auto px-4 sm:px-5 mt-5 space-y-4">
+
+    <!-- 1. ABAS DE TURNO (Sincronizadas com #diurna e #noturna) -->
+    <div class="grid grid-cols-2 gap-3 no-print" role="tablist" aria-label="Tipo de jornada">
+      <button
+        type="button"
+        id="tabDiurna"
+        role="tab"
+        aria-selected="true"
+        onclick="setShiftType('diurna', true)"
+        class="tab-btn-active py-3.5 px-4 rounded-[12px] text-sm sm:text-[15px] font-bold transition-all duration-150 shadow-sm"
+      >
+        Jornada diurna
+      </button>
+      <button
+        type="button"
+        id="tabNoturna"
+        role="tab"
+        aria-selected="false"
+        onclick="setShiftType('noturna', true)"
+        class="tab-btn-inactive py-3.5 px-4 rounded-[12px] text-sm sm:text-[15px] font-bold transition-all duration-150"
+      >
+        Jornada noturna
+      </button>
+    </div>
+
+    <!-- Nota Informativa CLT (Exibida apenas quando Jornada Noturna está ativa) -->
+    <div id="nightShiftBanner" class="hidden clt-banner-var rounded-[14px] p-4 text-xs sm:text-sm">
+      <div class="flex items-start gap-3">
+        <span class="btn-primary-brand inline-flex items-center justify-center w-6 h-6 rounded-full font-extrabold text-xs shrink-0 mt-0.5">
+          CLT
+        </span>
+        <div>
+          <p class="font-bold text-offday-accent">
+            Hora noturna reduzida aplicada automaticamente (Art. 73 da CLT)
+          </p>
+          <p class="text-secondary-var mt-0.5 leading-relaxed">
+            No período entre <strong class="text-primary-var">22:00 e 05:00</strong>, cada hora no relógio equivale a <strong class="text-primary-var">52 minutos e 30 segundos</strong> (fator de redução de 8/7 ≈ 1,142857). O simulador calcula os minutos exatos minuto a minuto para fechar a semana.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. CARD DE IDENTIFICAÇÃO DA SIMULAÇÃO -->
+    <section class="surface-card rounded-[14px] p-5 sm:p-6">
+      <label for="simulationTitleInput" class="block text-xs sm:text-sm font-medium text-secondary-var mb-2.5">
+        Empresa / identificação da simulação
+      </label>
+      <input
+        type="text"
+        id="simulationTitleInput"
+        placeholder="Ex.: Empresa • Setor administrativo"
+        class="surface-input w-full rounded-[10px] px-4 py-3 text-sm sm:text-[15px] outline-none transition-colors"
+      />
+    </section>
+
+    <!-- 3. SEÇÃO 1 — QUAL JORNADA SEMANAL VOCÊ QUER SIMULAR? -->
+    <section class="surface-card rounded-[14px] p-5 sm:p-6">
+      <h2 class="text-base sm:text-[17px] font-bold text-primary-var mb-4">
+        1. Qual jornada semanal você quer simular?
+      </h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <!-- Card 42 horas -->
+        <button
+          type="button"
+          id="cardHours42"
+          onclick="setTargetWeeklyHours(42)"
+          class="option-card-selected rounded-[12px] py-5 px-4 text-center transition-all duration-150"
+        >
+          <div class="text-2xl sm:text-[28px] font-extrabold text-primary-var leading-tight">
+            42 horas
+          </div>
+          <div id="subtitleHours42" class="text-xs sm:text-sm text-secondary-var mt-1.5">
+            8h24 por dia em 5 dias
+          </div>
+        </button>
+
+        <!-- Card 40 horas -->
+        <button
+          type="button"
+          id="cardHours40"
+          onclick="setTargetWeeklyHours(40)"
+          class="option-card rounded-[12px] py-5 px-4 text-center transition-all duration-150"
+        >
+          <div class="text-2xl sm:text-[28px] font-extrabold text-primary-var leading-tight">
+            40 horas
+          </div>
+          <div id="subtitleHours40" class="text-xs sm:text-sm text-secondary-var mt-1.5">
+            8h00 por dia em 5 dias
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. SEÇÃO 2 — QUAIS DIAS SERÃO DE FOLGA? -->
+    <section class="surface-card rounded-[14px] p-5 sm:p-6">
+      <h2 class="text-base sm:text-[17px] font-bold text-primary-var mb-1.5">
+        2. Quais dias serão de folga?
+      </h2>
+      <p class="text-xs sm:text-sm text-secondary-var mb-4 leading-relaxed">
+        Toque nos dias para escolher a folga: pode ser qualquer dia da semana. Os dias em laranja são de folga. Você também pode trocar direto na tabela da semana.
+      </p>
+
+      <!-- Grade dos 7 dias da semana -->
+      <div id="daysOfWeekGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2.5">
+        <!-- Preenchido via JavaScript -->
+      </div>
+    </section>
+
+    <!-- 5. SEÇÃO 3 — DIGITE O SEU HORÁRIO DE TRABALHO -->
+    <section class="surface-card rounded-[14px] p-5 sm:p-6">
+      <h2 class="text-base sm:text-[17px] font-bold text-primary-var mb-1.5">
+        3. Digite o seu horário de trabalho
+      </h2>
+      <p id="baseScheduleExample" class="text-xs sm:text-sm text-secondary-var mb-4">
+        Exemplo: entra às 08:00, sai para o intervalo às 12:00, volta às 13:00 e vai embora às 17:00.
+      </p>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div>
+          <label for="baseEntryInput" class="block text-xs text-secondary-var mb-1.5">
+            Entrada
+          </label>
+          <input
+            type="time"
+            id="baseEntryInput"
+            value="08:00"
+            onchange="onBaseTimeChange()"
+            class="surface-input w-full rounded-[10px] px-3.5 py-2.5 text-sm sm:text-[15px] font-medium outline-none transition-colors"
+          />
+        </div>
+
+        <div>
+          <label for="baseLunchOutInput" class="block text-xs text-secondary-var mb-1.5">
+            Sai para o intervalo
+          </label>
+          <input
+            type="time"
+            id="baseLunchOutInput"
+            value="12:00"
+            onchange="onBaseTimeChange()"
+            class="surface-input w-full rounded-[10px] px-3.5 py-2.5 text-sm sm:text-[15px] font-medium outline-none transition-colors"
+          />
+        </div>
+
+        <div>
+          <label for="baseLunchInInput" class="block text-xs text-secondary-var mb-1.5">
+            Volta do intervalo
+          </label>
+          <input
+            type="time"
+            id="baseLunchInInput"
+            value="13:00"
+            onchange="onBaseTimeChange()"
+            class="surface-input w-full rounded-[10px] px-3.5 py-2.5 text-sm sm:text-[15px] font-medium outline-none transition-colors"
+          />
+        </div>
+
+        <div>
+          <label for="baseExitInput" class="block text-xs text-secondary-var mb-1.5">
+            Saída
+          </label>
+          <input
+            type="time"
+            id="baseExitInput"
+            value="17:00"
+            onchange="onBaseTimeChange()"
+            class="surface-input w-full rounded-[10px] px-3.5 py-2.5 text-sm sm:text-[15px] font-medium outline-none transition-colors"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. SEÇÃO 4 — O QUE PODE MUDAR NO HORÁRIO? -->
+    <section class="surface-card rounded-[14px] p-5 sm:p-6 no-print">
+      <h2 class="text-base sm:text-[17px] font-bold text-primary-var mb-1.5">
+        4. O que pode mudar no horário?
+      </h2>
+      <p class="text-xs sm:text-sm text-secondary-var mb-4">
+        A calculadora mexe só nessa parte para fechar as horas da semana.
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+        <button
+          type="button"
+          id="adjBtnExit"
+          onclick="setAdjustmentTarget('exit')"
+          class="option-card-selected py-4 px-4 rounded-[12px] text-center text-base sm:text-lg font-extrabold transition-all duration-150"
+        >
+          A saída
+        </button>
+
+        <button
+          type="button"
+          id="adjBtnEntry"
+          onclick="setAdjustmentTarget('entry')"
+          class="option-card py-4 px-4 rounded-[12px] text-center text-base sm:text-lg font-extrabold transition-all duration-150"
+        >
+          A entrada
+        </button>
+
+        <button
+          type="button"
+          id="adjBtnLunch"
+          onclick="setAdjustmentTarget('lunch')"
+          class="option-card py-4 px-4 rounded-[12px] text-center text-base sm:text-lg font-extrabold transition-all duration-150"
+        >
+          O intervalo
+        </button>
+      </div>
+
+      <!-- Botão Principal Laranja: Calcular o novo horário -->
+      <button
+        type="button"
+        onclick="resetLocksAndRecalculate()"
+        class="btn-primary-brand w-full py-3.5 px-5 rounded-[12px] active:scale-[0.995] font-extrabold text-sm sm:text-base transition-all duration-150 shadow-md"
+      >
+        Calcular o novo horário
+      </button>
+
+      <!-- Alerta caso intervalo ou jornada tenha restrição matemática -->
+      <div id="calculationAlertBox" class="hidden alert-box-var mt-3 p-3 rounded-[10px] text-xs leading-relaxed"></div>
+    </section>
+
+    <!-- 7. BARRA DE STATUS DA SEMANA -->
+    <section class="surface-card rounded-[14px] px-5 py-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div id="weekStatusLabel" class="text-base sm:text-lg font-extrabold text-primary-var">
+          42h00 de 42h por semana
+        </div>
+        <span id="weekStatusBadge" class="badge-status-ok inline-flex items-center px-3 py-1 rounded-full text-xs font-bold">
+          Semana fechada
+        </span>
+      </div>
+      <!-- Barra de progresso fina na base do card -->
+      <div class="progress-track w-full h-1.5 rounded-full overflow-hidden">
+        <div id="weekProgressBar" class="h-full rounded-full transition-all duration-300" style="width: 100%; background-color: var(--bar-ok);"></div>
+      </div>
+    </section>
+
+    <!-- 8. SEÇÃO 5 — SEU NOVO HORÁRIO (TABELA INTERATIVA POR DIA) -->
+    <section class="surface-card rounded-[14px] p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-5">
+        <div>
+          <h2 class="text-base sm:text-[17px] font-bold text-primary-var mb-1.5">
+            5. Seu novo horário
+          </h2>
+          <p class="text-xs sm:text-sm text-secondary-var leading-relaxed">
+            Quer um dia diferente, como uma sexta mais curta? Mude o horário daquele dia na tabela: ele fica “fixo” e os outros dias se ajustam para fechar a semana.
+          </p>
+        </div>
+        <button
+          type="button"
+          id="unlockDaysBtn"
+          onclick="resetLocksAndRecalculate()"
+          class="hidden no-print pill-locked px-3 py-1.5 rounded-full text-xs font-bold transition-colors shrink-0 self-start"
+        >
+          Destravar dias fixos
+        </button>
+      </div>
+
+      <!-- Container responsivo da tabela -->
+      <div class="overflow-x-auto -mx-2 px-2">
+        <table class="w-full min-w-[600px] border-collapse text-left">
+          <thead>
+            <tr class="table-header-row text-xs font-semibold">
+              <th class="pb-3 pr-2 w-[112px]">Dia</th>
+              <th class="pb-3 px-1.5 text-center">Entrada</th>
+              <th class="pb-3 px-1.5 text-center">Sai p/ intervalo</th>
+              <th class="pb-3 px-1.5 text-center">Volta</th>
+              <th class="pb-3 px-1.5 text-center">Saída</th>
+              <th class="pb-3 pl-2 text-right w-[68px]">Total</th>
+            </tr>
+          </thead>
+          <tbody id="scheduleTableBody" class="table-body-divider">
+            <!-- Linhas dos 7 dias renderizadas via JavaScript -->
+          </tbody>
+          <tfoot>
+            <tr class="table-footer-row">
+              <td colspan="5" class="pt-4 pr-3 text-right text-xs sm:text-sm font-bold text-primary-var">
+                Total da semana
+              </td>
+              <td id="tableWeeklyTotalCell" class="pt-4 pl-2 text-right text-sm sm:text-base font-extrabold text-primary-var">
+                42h00
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- 9. RODAPÉ, COMPARTILHAMENTO WHATSAPP E EXPORTAÇÃO EM PDF -->
+    <footer class="pt-2 space-y-4">
+      <div class="no-print grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button
+          type="button"
+          id="copyWhatsappBtn"
+          onclick="copyWhatsAppSummary()"
+          class="btn-secondary-surface w-full py-4 px-5 rounded-[14px] font-extrabold text-sm sm:text-base transition-all duration-150 inline-flex items-center justify-center gap-2.5"
+        >
+          <svg class="w-5 h-5 shrink-0 text-[#22C55E]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.6 5.95L0 24l6.33-1.66a11.86 11.86 0 0 0 5.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42ZM12.07 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.76.98 1-3.66-.24-.38a9.86 9.86 0 0 1-1.51-5.24c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 0 1 2.9 7c0 5.46-4.44 9.89-9.89 9.89Zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35Z"/>
+          </svg>
+          <span id="copyWhatsappBtnText">Copiar resumo para WhatsApp</span>
+        </button>
+
+        <button
+          type="button"
+          id="downloadPdfBtn"
+          onclick="downloadSchedulePDF()"
+          class="btn-secondary-surface w-full py-4 px-5 rounded-[14px] font-extrabold text-sm sm:text-base transition-all duration-150 inline-flex items-center justify-center gap-2.5"
+        >
+          <svg class="w-5 h-5 shrink-0 text-brand-var" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Salvar o resultado em PDF</span>
+        </button>
+      </div>
+
+      <p class="text-center text-xs text-secondary-var">
+        Ferramenta desenvolvida pela <span class="text-brand-var font-semibold">Impacto Contabilidade</span>
+      </p>
+    </footer>
+
+  </main>
+
+  <!-- Toast discreto de feedback (sem alert()) -->
+  <div id="feedbackToast" class="no-print toast-var fixed bottom-5 right-5 z-50 translate-y-16 opacity-0 pointer-events-none transition-all duration-200 px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full" style="background-color: var(--brand-orange);"></span>
+    <span id="feedbackToastMsg">Horário recalculado!</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONSTANTES E ESTADO GLOBAL DA APLICAÇÃO
+    // =========================================================================
+    const DAY_NAMES = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+
+    const state = {
+      theme: 'dark',                // 'dark' | 'light'
+      shiftType: 'diurna',          // 'diurna' | 'noturna'
+      targetWeeklyHours: 42,        // 42 | 40
+      adjustmentTarget: 'exit',     // 'exit' | 'entry' | 'lunch'
+      // Cada dia da semana possui seu próprio objeto de estado para permitir edição individual ("fixo")
+      days: [
+        { name: 'Seg', isOff: false, locked: false, entry: '08:00', lunchOut: '12:00', lunchIn: '13:00', exit: '17:24', workedMins: 504 },
+        { name: 'Ter', isOff: false, locked: false, entry: '08:00', lunchOut: '12:00', lunchIn: '13:00', exit: '17:24', workedMins: 504 },
+        { name: 'Qua', isOff: false, locked: false, entry: '08:00', lunchOut: '12:00', lunchIn: '13:00', exit: '17:24', workedMins: 504 },
+        { name: 'Qui', isOff: false, locked: false, entry: '08:00', lunchOut: '12:00', lunchIn: '13:00', exit: '17:24', workedMins: 504 },
+        { name: 'Sex', isOff: false, locked: false, entry: '08:00', lunchOut: '12:00', lunchIn: '13:00', exit: '17:24', workedMins: 504 },
+        { name: 'Sáb', isOff: true,  locked: false, entry: '08:00', lunchOut: '12:00', lunchIn: '13:00', exit: '17:00', workedMins: 0 },
+        { name: 'Dom', isOff: true,  locked: false, entry: '08:00', lunchOut: '12:00', lunchIn: '13:00', exit: '17:00', workedMins: 0 }
+      ]
+    };
+
+    // =========================================================================
+    // GERENCIAMENTO DO TEMA CLARO / ESCURO (COM PERSISTÊNCIA SEGURA)
+    // =========================================================================
+
+    function getSavedTheme() {
+      try {
+        const saved = localStorage.getItem('impacto_simulador_theme');
+        if (saved === 'light' || saved === 'dark') {
+          return saved;
+        }
+      } catch (e) {
+        // Fallback seguro caso localStorage não esteja disponível
+      }
+      return 'dark';
+    }
+
+    function applyTheme(theme, persist = true) {
+      const normalized = theme === 'light' ? 'light' : 'dark';
+      state.theme = normalized;
+      document.documentElement.setAttribute('data-theme', normalized);
+
+      if (persist) {
+        try {
+          localStorage.setItem('impacto_simulador_theme', normalized);
+        } catch (e) {
+          // Ignora falha de escrita em localStorage
+        }
+      }
+
+      const toggleBtn = document.getElementById('themeToggleBtn');
+      const toggleText = document.getElementById('themeToggleText');
+      const iconSun = document.getElementById('themeIconSun');
+      const iconMoon = document.getElementById('themeIconMoon');
+
+      if (toggleBtn && toggleText && iconSun && iconMoon) {
+        if (normalized === 'dark') {
+          toggleText.textContent = 'Tema claro';
+          toggleBtn.setAttribute('aria-label', 'Alternar para tema claro');
+          iconSun.classList.remove('hidden');
+          iconMoon.classList.add('hidden');
+        } else {
+          toggleText.textContent = 'Tema escuro';
+          toggleBtn.setAttribute('aria-label', 'Alternar para tema escuro');
+          iconSun.classList.add('hidden');
+          iconMoon.classList.remove('hidden');
+        }
+      }
+    }
+
+    function toggleTheme() {
+      const nextTheme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(nextTheme, true);
+    }
+
+    // =========================================================================
+    // FUNÇÕES DE TEMPO E MATEMÁTICA CLT (DIURNA E NOTURNA REDUZIDA 52m30s)
+    // =========================================================================
+
+    /**
+     * Converte string "HH:MM" para minutos desde 00:00 (0 a 1439).
+     */
+    function parseTimeToMinutes(str) {
+      if (!str || !str.includes(':')) return 0;
+      const [h, m] = str.split(':').map(Number);
+      return ((h || 0) * 60) + (m || 0);
+    }
+
+    /**
+     * Converte minutos absolutos (pode ser negativo ou >= 1440) para "HH:MM".
+     */
+    function formatMinutesToTime(totalMins) {
+      let m = Math.round(totalMins) % 1440;
+      if (m < 0) m += 1440;
+      const hh = Math.floor(m / 60);
+      const mm = m % 60;
+      return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    }
+
+    /**
+     * Formata quantidade de minutos como "8h24" ou "42h00".
+     */
+    function formatDurationCompact(mins) {
+      const safe = Math.max(0, Math.round(mins));
+      const h = Math.floor(safe / 60);
+      const m = safe % 60;
+      return `${h}h${String(m).padStart(2, '0')}`;
+    }
+
+    /**
+     * Calcula os minutos líquidos computados entre startAbs e endAbs.
+     * Quando isNightShift = true, cada minuto entre 22:00 (1320) e 05:00 (300)
+     * vale 60 / 52.5 = 8/7 minutos (Art. 73, §1º da CLT).
+     */
+    function computeWorkedMinutesBetween(startAbs, endAbs, isNightShift) {
+      if (endAbs <= startAbs) return 0;
+      if (!isNightShift) return endAbs - startAbs;
+
+      let computed = 0;
+      const nightFactor = 60 / 52.5; // 1.1428571428571428
+      for (let t = startAbs; t < endAbs; t++) {
+        const mod = ((t % 1440) + 1440) % 1440;
+        const isNightMinute = (mod >= 1320 || mod < 300); // 22:00 às 05:00
+        computed += isNightMinute ? nightFactor : 1;
+      }
+      return computed;
+    }
+
+    /**
+     * Encontra o horário final absoluto (endAbs) a partir de startAbs para atingir
+     * targetComputed minutos computados.
+     */
+    function findEndTimeForComputed(startAbs, targetComputed, isNightShift) {
+      if (targetComputed <= 0) return startAbs;
+      if (!isNightShift) return startAbs + Math.round(targetComputed);
+
+      let acc = 0;
+      let cur = startAbs;
+      const nightFactor = 60 / 52.5;
+      while (acc < targetComputed - 0.0001 && (cur - startAbs) < 1440) {
+        const mod = ((cur % 1440) + 1440) % 1440;
+        const isNightMinute = (mod >= 1320 || mod < 300);
+        acc += isNightMinute ? nightFactor : 1;
+        cur++;
+      }
+      return cur;
+    }
+
+    /**
+     * Encontra o horário inicial absoluto (startAbs) retrocedendo a partir de endAbs
+     * para atingir targetComputed minutos computados.
+     */
+    function findStartTimeForComputed(endAbs, targetComputed, isNightShift) {
+      if (targetComputed <= 0) return endAbs;
+      if (!isNightShift) return endAbs - Math.round(targetComputed);
+
+      let acc = 0;
+      let cur = endAbs;
+      const nightFactor = 60 / 52.5;
+      while (acc < targetComputed - 0.0001 && (endAbs - cur) < 1440) {
+        cur--;
+        const mod = ((cur % 1440) + 1440) % 1440;
+        const isNightMinute = (mod >= 1320 || mod < 300);
+        acc += isNightMinute ? nightFactor : 1;
+      }
+      return cur;
+    }
+
+    /**
+     * Normaliza os 4 horários de um dia considerando virada de meia-noite e retorna
+     * os minutos líquidos trabalhados no dia.
+     */
+    function calculateDayNetMinutes(entryStr, lunchOutStr, lunchInStr, exitStr, isNightShift) {
+      const entry = parseTimeToMinutes(entryStr);
+      let lunchOut = parseTimeToMinutes(lunchOutStr);
+      let lunchIn = parseTimeToMinutes(lunchInStr);
+      let exit = parseTimeToMinutes(exitStr);
+
+      if (lunchOut <= entry) lunchOut += 1440;
+      if (lunchIn < lunchOut) lunchIn += 1440;
+      if (exit <= lunchIn) exit += 1440;
+
+      const part1 = computeWorkedMinutesBetween(entry, lunchOut, isNightShift);
+      const part2 = computeWorkedMinutesBetween(lunchIn, exit, isNightShift);
+      return Math.round(part1 + part2);
+    }
+
+    // =========================================================================
+    // MOTOR PRINCIPAL DE CÁLCULO DA ESCALA SEMANAL
+    // =========================================================================
+
+    function recalculateSchedule() {
+      const isNight = state.shiftType === 'noturna';
+      const targetWeeklyMins = state.targetWeeklyHours * 60;
+
+      // Lê horários base da Seção 3
+      const baseEntryStr = document.getElementById('baseEntryInput').value || '08:00';
+      const baseLunchOutStr = document.getElementById('baseLunchOutInput').value || '12:00';
+      const baseLunchInStr = document.getElementById('baseLunchInInput').value || '13:00';
+      const baseExitStr = document.getElementById('baseExitInput').value || '17:00';
+
+      const baseEntry = parseTimeToMinutes(baseEntryStr);
+      let baseLunchOut = parseTimeToMinutes(baseLunchOutStr);
+      let baseLunchIn = parseTimeToMinutes(baseLunchInStr);
+      let baseExit = parseTimeToMinutes(baseExitStr);
+
+      if (baseLunchOut <= baseEntry) baseLunchOut += 1440;
+      if (baseLunchIn < baseLunchOut) baseLunchIn += 1440;
+      if (baseExit <= baseLunchIn) baseExit += 1440;
+
+      // Separa dias de trabalho em "fixos" (locked) e "livres" (!locked)
+      const workingDays = state.days.filter(d => !d.isOff);
+      const lockedDays = workingDays.filter(d => d.locked);
+      const freeDays = workingDays.filter(d => !d.locked);
+
+      // Recalcula o total dos dias fixos (caso o usuário tenha alternado entre diurna/noturna)
+      let lockedTotalMins = 0;
+      lockedDays.forEach(day => {
+        day.workedMins = calculateDayNetMinutes(day.entry, day.lunchOut, day.lunchIn, day.exit, isNight);
+        lockedTotalMins += day.workedMins;
+      });
+
+      // Zera dias de folga
+      state.days.filter(d => d.isOff).forEach(day => {
+        day.workedMins = 0;
+      });
+
+      // Atualiza subtítulos dinâmicos da Seção 1 ("8h24 por dia em 5 dias")
+      const workCount = workingDays.length;
+      const sub42 = document.getElementById('subtitleHours42');
+      const sub40 = document.getElementById('subtitleHours40');
+      if (workCount > 0) {
+        sub42.textContent = `${formatDurationCompact(Math.round((42 * 60) / workCount))} por dia em ${workCount} ${workCount === 1 ? 'dia' : 'dias'}`;
+        sub40.textContent = `${formatDurationCompact(Math.round((40 * 60) / workCount))} por dia em ${workCount} ${workCount === 1 ? 'dia' : 'dias'}`;
+      } else {
+        sub42.textContent = 'Selecione ao menos 1 dia de trabalho';
+        sub40.textContent = 'Selecione ao menos 1 dia de trabalho';
+      }
+
+      // Distribui os minutos restantes exatamente entre os dias livres (sem erro de arredondamento)
+      const remainingMins = Math.max(0, targetWeeklyMins - lockedTotalMins);
+      let alertMessage = '';
+
+      if (freeDays.length > 0) {
+        const baseDailyQuota = Math.floor(remainingMins / freeDays.length);
+        const remainderMins = Math.round(remainingMins - (baseDailyQuota * freeDays.length));
+
+        freeDays.forEach((day, idx) => {
+          const desiredDayMins = baseDailyQuota + (idx < remainderMins ? 1 : 0);
+
+          let simEntry = baseEntry;
+          let simLunchOut = baseLunchOut;
+          let simLunchIn = baseLunchIn;
+          let simExit = baseExit;
+
+          if (state.adjustmentTarget === 'exit') {
+            // Mantém Entrada e Intervalo fixos; ajusta Saída
+            const part1 = computeWorkedMinutesBetween(simEntry, simLunchOut, isNight);
+            const neededPart2 = Math.max(0, desiredDayMins - part1);
+            simExit = findEndTimeForComputed(simLunchIn, neededPart2, isNight);
+          } else if (state.adjustmentTarget === 'entry') {
+            // Mantém Intervalo e Saída fixos; ajusta Entrada
+            const part2 = computeWorkedMinutesBetween(simLunchIn, simExit, isNight);
+            const neededPart1 = Math.max(0, desiredDayMins - part2);
+            simEntry = findStartTimeForComputed(simLunchOut, neededPart1, isNight);
+          } else if (state.adjustmentTarget === 'lunch') {
+            // Mantém Entrada e Saída fixas; ajusta duração do Intervalo (alterando Volta do intervalo)
+            const part1 = computeWorkedMinutesBetween(simEntry, simLunchOut, isNight);
+            const maxPart2 = computeWorkedMinutesBetween(simLunchOut, simExit, isNight);
+            const maxPossibleDay = Math.round(part1 + maxPart2);
+
+            if (desiredDayMins > maxPossibleDay) {
+              // Mesmo sem intervalo, Entrada -> Saída não comporta a meta diária
+              simLunchIn = simLunchOut;
+              alertMessage = `Com entrada às ${baseEntryStr} e saída às ${baseExitStr}, o período total não comporta ${formatDurationCompact(desiredDayMins)} diárias apenas reduzindo o intervalo. Escolha "A saída" ou "A entrada" na Etapa 4.`;
+            } else {
+              // Procura o minuto exato para simLunchIn entre simLunchOut e simExit
+              let bestLunchIn = simLunchOut;
+              let minDiff = Infinity;
+              for (let candidate = simLunchOut; candidate <= simExit; candidate++) {
+                const p2 = computeWorkedMinutesBetween(candidate, simExit, isNight);
+                const total = Math.round(part1 + p2);
+                const diff = Math.abs(total - desiredDayMins);
+                if (diff < minDiff) {
+                  minDiff = diff;
+                  bestLunchIn = candidate;
+                }
+                if (diff === 0) break;
+              }
+              simLunchIn = bestLunchIn;
+              if ((simLunchIn - simLunchOut) < 30 && desiredDayMins > 360) {
+                alertMessage = `Atenção: para fechar a jornada mantendo entrada e saída fixas, o intervalo ficou em ${simLunchIn - simLunchOut} min (abaixo de 30 min).`;
+              }
+            }
+          }
+
+          day.entry = formatMinutesToTime(simEntry);
+          day.lunchOut = formatMinutesToTime(simLunchOut);
+          day.lunchIn = formatMinutesToTime(simLunchIn);
+          day.exit = formatMinutesToTime(simExit);
+          day.workedMins = calculateDayNetMinutes(day.entry, day.lunchOut, day.lunchIn, day.exit, isNight);
+        });
+      }
+
+      // Exibe/oculta caixa de alerta na Seção 4
+      const alertBox = document.getElementById('calculationAlertBox');
+      if (alertMessage) {
+        alertBox.textContent = alertMessage;
+        alertBox.classList.remove('hidden');
+      } else {
+        alertBox.classList.add('hidden');
+      }
+
+      // Renderiza UI completa
+      renderDaysOfWeekSelector();
+      renderScheduleTable();
+      updateWeeklyStatusBar(targetWeeklyMins);
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DOS COMPONENTES INTERATIVOS
+    // =========================================================================
+
+    function renderDaysOfWeekSelector() {
+      const grid = document.getElementById('daysOfWeekGrid');
+      grid.innerHTML = state.days.map((day, idx) => {
+        if (day.isOff) {
+          return `
+            <button
+              type="button"
+              onclick="toggleDayOff(${idx})"
+              class="day-card-off rounded-[12px] py-3 px-1 flex flex-col items-center justify-center transition-all duration-150"
+            >
+              <span class="text-xs sm:text-base font-bold text-primary-var">${day.name}</span>
+              <span class="day-card-off-label text-[10px] sm:text-xs font-semibold mt-0.5">folga</span>
+            </button>
+          `;
+        }
+
+        return `
+          <button
+            type="button"
+            onclick="toggleDayOff(${idx})"
+            class="day-card-work rounded-[12px] py-3 px-1 flex flex-col items-center justify-center transition-all duration-150"
+          >
+            <span class="text-xs sm:text-base font-bold text-primary-var">${day.name}</span>
+            <span class="text-[10px] sm:text-xs text-secondary-var mt-0.5">trabalha</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderScheduleTable() {
+      const tbody = document.getElementById('scheduleTableBody');
+      const unlockBtn = document.getElementById('unlockDaysBtn');
+      const hasLockedDays = state.days.some(d => !d.isOff && d.locked);
+
+      if (unlockBtn) {
+        if (hasLockedDays) {
+          unlockBtn.classList.remove('hidden');
+        } else {
+          unlockBtn.classList.add('hidden');
+        }
+      }
+
+      tbody.innerHTML = state.days.map((day, idx) => {
+        if (day.isOff) {
+          return `
+            <tr class="print-offday-row">
+              <td class="py-3.5 pr-2 font-bold text-sm sm:text-[15px] text-primary-var">
+                ${day.name}
+              </td>
+              <td colspan="4" class="py-3.5 px-2 text-center">
+                <div class="inline-flex items-center justify-center gap-2.5">
+                  <span class="text-xs sm:text-sm font-medium text-secondary-var">Folga</span>
+                  <button
+                    type="button"
+                    onclick="toggleDayOff(${idx})"
+                    class="no-print pill-neutral px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors"
+                  >
+                    trabalhar
+                  </button>
+                </div>
+              </td>
+              <td class="py-3.5 pl-2 text-right font-bold text-xs sm:text-sm text-secondary-var">
+                0h00
+              </td>
+            </tr>
+          `;
+        }
+
+        const lockPillClass = day.locked ? 'pill-locked font-bold' : 'pill-neutral';
+        const lockPillLabel = day.locked ? 'fixo' : 'livre';
+        const inputLockedClass = day.locked ? 'surface-input-locked' : '';
+
+        return `
+          <tr>
+            <!-- Coluna Dia + Pílulas livre/fixo e folgar -->
+            <td class="py-3 pr-2 align-middle">
+              <div class="font-bold text-sm sm:text-[15px] text-primary-var leading-tight">
+                ${day.name}
+              </div>
+              <div class="no-print flex items-center gap-1.5 mt-1.5">
+                <button
+                  type="button"
+                  onclick="toggleDayLock(${idx})"
+                  title="${day.locked ? 'Clique para liberar este dia para ajuste automático' : 'Clique para travar o horário deste dia'}"
+                  class="px-2 py-0.5 rounded-full text-[11px] transition-colors ${lockPillClass}"
+                >
+                  ${lockPillLabel}
+                </button>
+                <button
+                  type="button"
+                  onclick="toggleDayOff(${idx})"
+                  title="Transformar este dia em folga"
+                  class="pill-neutral px-2 py-0.5 rounded-full text-[11px] transition-colors"
+                >
+                  folgar
+                </button>
+              </div>
+            </td>
+
+            <!-- Entrada -->
+            <td class="py-3 px-1.5 text-center">
+              <input
+                type="time"
+                value="${day.entry}"
+                onchange="onDayRowTimeEdit(${idx}, 'entry', this.value)"
+                aria-label="Entrada ${day.name}"
+                class="surface-input ${inputLockedClass} w-[106px] sm:w-[114px] rounded-[9px] px-2.5 py-2 text-xs sm:text-sm font-medium outline-none transition-colors"
+              />
+            </td>
+
+            <!-- Sai p/ intervalo -->
+            <td class="py-3 px-1.5 text-center">
+              <input
+                type="time"
+                value="${day.lunchOut}"
+                onchange="onDayRowTimeEdit(${idx}, 'lunchOut', this.value)"
+                aria-label="Saída intervalo ${day.name}"
+                class="surface-input ${inputLockedClass} w-[106px] sm:w-[114px] rounded-[9px] px-2.5 py-2 text-xs sm:text-sm font-medium outline-none transition-colors"
+              />
+            </td>
+
+            <!-- Volta -->
+            <td class="py-3 px-1.5 text-center">
+              <input
+                type="time"
+                value="${day.lunchIn}"
+                onchange="onDayRowTimeEdit(${idx}, 'lunchIn', this.value)"
+                aria-label="Volta intervalo ${day.name}"
+                class="surface-input ${inputLockedClass} w-[106px] sm:w-[114px] rounded-[9px] px-2.5 py-2 text-xs sm:text-sm font-medium outline-none transition-colors"
+              />
+            </td>
+
+            <!-- Saída -->
+            <td class="py-3 px-1.5 text-center">
+              <input
+                type="time"
+                value="${day.exit}"
+                onchange="onDayRowTimeEdit(${idx}, 'exit', this.value)"
+                aria-label="Saída ${day.name}"
+                class="surface-input ${inputLockedClass} w-[106px] sm:w-[114px] rounded-[9px] px-2.5 py-2 text-xs sm:text-sm font-medium outline-none transition-colors"
+              />
+            </td>
+
+            <!-- Total diário -->
+            <td class="py-3 pl-2 text-right font-extrabold text-xs sm:text-sm text-primary-var">
+              ${formatDurationCompact(day.workedMins)}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function updateWeeklyStatusBar(targetWeeklyMins) {
+      const totalWeeklyMins = state.days.reduce((sum, d) => sum + (d.isOff ? 0 : d.workedMins), 0);
+      const formattedTotal = formatDurationCompact(totalWeeklyMins);
+
+      document.getElementById('weekStatusLabel').textContent = `${formattedTotal} de ${state.targetWeeklyHours}h por semana`;
+      document.getElementById('tableWeeklyTotalCell').textContent = formattedTotal;
+
+      const badge = document.getElementById('weekStatusBadge');
+      const bar = document.getElementById('weekProgressBar');
+      const diff = totalWeeklyMins - targetWeeklyMins;
+      const pct = Math.min(100, Math.max(0, (totalWeeklyMins / targetWeeklyMins) * 100));
+
+      bar.style.width = `${pct}%`;
+
+      if (Math.abs(diff) <= 1) {
+        badge.textContent = 'Semana fechada';
+        badge.className = 'badge-status-ok inline-flex items-center px-3 py-1 rounded-full text-xs font-bold';
+        bar.style.backgroundColor = 'var(--bar-ok)';
+      } else if (diff < 0) {
+        badge.textContent = `Faltam ${formatDurationCompact(Math.abs(diff))}`;
+        badge.className = 'badge-status-warn inline-flex items-center px-3 py-1 rounded-full text-xs font-bold';
+        bar.style.backgroundColor = 'var(--bar-warn)';
+      } else {
+        badge.textContent = `Excede ${formatDurationCompact(diff)}`;
+        badge.className = 'badge-status-err inline-flex items-center px-3 py-1 rounded-full text-xs font-bold';
+        bar.style.backgroundColor = 'var(--bar-err)';
+      }
+    }
+
+    // =========================================================================
+    // MANIPULADORES DE EVENTOS DO USUÁRIO
+    // =========================================================================
+
+    function setShiftType(type, updateHash = false) {
+      const prevType = state.shiftType;
+      state.shiftType = type;
+
+      const tabDiurna = document.getElementById('tabDiurna');
+      const tabNoturna = document.getElementById('tabNoturna');
+      const nightBanner = document.getElementById('nightShiftBanner');
+      const exampleEl = document.getElementById('baseScheduleExample');
+
+      if (type === 'diurna') {
+        tabDiurna.className = 'tab-btn-active py-3.5 px-4 rounded-[12px] text-sm sm:text-[15px] font-bold transition-all duration-150 shadow-sm';
+        tabDiurna.setAttribute('aria-selected', 'true');
+        tabNoturna.className = 'tab-btn-inactive py-3.5 px-4 rounded-[12px] text-sm sm:text-[15px] font-bold transition-all duration-150';
+        tabNoturna.setAttribute('aria-selected', 'false');
+        nightBanner.classList.add('hidden');
+        exampleEl.textContent = 'Exemplo: entra às 08:00, sai para o intervalo às 12:00, volta às 13:00 e vai embora às 17:00.';
+
+        // Se estava nos horários padrão noturnos, restaura os horários padrão diurnos
+        if (prevType === 'noturna' && document.getElementById('baseEntryInput').value === '22:00') {
+          document.getElementById('baseEntryInput').value = '08:00';
+          document.getElementById('baseLunchOutInput').value = '12:00';
+          document.getElementById('baseLunchInInput').value = '13:00';
+          document.getElementById('baseExitInput').value = '17:00';
+        }
+      } else {
+        tabNoturna.className = 'tab-btn-active py-3.5 px-4 rounded-[12px] text-sm sm:text-[15px] font-bold transition-all duration-150 shadow-sm';
+        tabNoturna.setAttribute('aria-selected', 'true');
+        tabDiurna.className = 'tab-btn-inactive py-3.5 px-4 rounded-[12px] text-sm sm:text-[15px] font-bold transition-all duration-150';
+        tabDiurna.setAttribute('aria-selected', 'false');
+        nightBanner.classList.remove('hidden');
+        exampleEl.textContent = 'Exemplo: entra às 22:00, sai para o intervalo às 01:00, volta às 02:00 e vai embora às 05:00.';
+
+        // Se estava nos horários padrão diurnos, sugere horários padrão noturnos
+        if (prevType === 'diurna' && document.getElementById('baseEntryInput').value === '08:00') {
+          document.getElementById('baseEntryInput').value = '22:00';
+          document.getElementById('baseLunchOutInput').value = '01:00';
+          document.getElementById('baseLunchInInput').value = '02:00';
+          document.getElementById('baseExitInput').value = '05:00';
+        }
+      }
+
+      if (updateHash) {
+        try {
+          if (window.location.hash !== `#${type}`) {
+            history.replaceState(null, '', `#${type}`);
+          }
+        } catch (e) {
+          try {
+            window.location.hash = `#${type}`;
+          } catch (err) {
+            // Ignora restrições de navegação em iframes (ex.: Google Sites)
+          }
+        }
+      }
+
+      recalculateSchedule();
+    }
+
+    function setTargetWeeklyHours(hours) {
+      state.targetWeeklyHours = hours;
+
+      const card42 = document.getElementById('cardHours42');
+      const card40 = document.getElementById('cardHours40');
+
+      if (hours === 42) {
+        card42.className = 'option-card-selected rounded-[12px] py-5 px-4 text-center transition-all duration-150';
+        card40.className = 'option-card rounded-[12px] py-5 px-4 text-center transition-all duration-150';
+      } else {
+        card40.className = 'option-card-selected rounded-[12px] py-5 px-4 text-center transition-all duration-150';
+        card42.className = 'option-card rounded-[12px] py-5 px-4 text-center transition-all duration-150';
+      }
+
+      recalculateSchedule();
+    }
+
+    function toggleDayOff(dayIdx) {
+      const targetDay = state.days[dayIdx];
+      const workingCount = state.days.filter(d => !d.isOff).length;
+
+      // Garante ao menos 1 dia de trabalho na semana
+      if (!targetDay.isOff && workingCount <= 1) {
+        showFeedbackToast('Mantenha pelo menos 1 dia de trabalho na semana.');
+        return;
+      }
+
+      targetDay.isOff = !targetDay.isOff;
+      if (targetDay.isOff) {
+        targetDay.locked = false;
+      }
+
+      recalculateSchedule();
+    }
+
+    function toggleDayLock(dayIdx) {
+      const day = state.days[dayIdx];
+      if (day.isOff) return;
+      day.locked = !day.locked;
+      recalculateSchedule();
+    }
+
+    function onDayRowTimeEdit(dayIdx, field, newValue) {
+      if (!newValue) return;
+      const day = state.days[dayIdx];
+      day[field] = newValue;
+      day.locked = true; // Ao editar manualmente na tabela, o dia fica "fixo"
+      recalculateSchedule();
+    }
+
+    function onBaseTimeChange() {
+      recalculateSchedule();
+    }
+
+    function setAdjustmentTarget(target) {
+      state.adjustmentTarget = target;
+
+      const map = {
+        exit: 'adjBtnExit',
+        entry: 'adjBtnEntry',
+        lunch: 'adjBtnLunch'
+      };
+
+      Object.entries(map).forEach(([key, elId]) => {
+        const btn = document.getElementById(elId);
+        if (key === target) {
+          btn.className = 'option-card-selected py-4 px-4 rounded-[12px] text-center text-base sm:text-lg font-extrabold transition-all duration-150';
+        } else {
+          btn.className = 'option-card py-4 px-4 rounded-[12px] text-center text-base sm:text-lg font-extrabold transition-all duration-150';
+        }
+      });
+
+      recalculateSchedule();
+    }
+
+    function resetLocksAndRecalculate() {
+      state.days.forEach(d => {
+        d.locked = false;
+      });
+      recalculateSchedule();
+      showFeedbackToast('Novo horário calculado e distribuído na semana!');
+    }
+
+    let toastTimer = null;
+    function showFeedbackToast(msg) {
+      const toast = document.getElementById('feedbackToast');
+      document.getElementById('feedbackToastMsg').textContent = msg;
+      toast.classList.remove('translate-y-16', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-16', 'opacity-0');
+      }, 2800);
+    }
+
+    // =========================================================================
+    // COMPARTILHAMENTO WHATSAPP (CLIPBOARD COMPATÍVEL COM GOOGLE SITES)
+    // =========================================================================
+
+    function fallbackCopyText(text) {
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      textArea.setAttribute('readonly', '');
+      textArea.style.position = 'fixed';
+      textArea.style.top = '0';
+      textArea.style.left = '-9999px';
+      textArea.style.opacity = '0';
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      textArea.setSelectionRange(0, text.length);
+
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (err) {
+        copied = false;
+      }
+      document.body.removeChild(textArea);
+      return copied;
+    }
+
+    async function copyTextToClipboardSafe(text) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (err) {
+          return fallbackCopyText(text);
+        }
+      }
+      return fallbackCopyText(text);
+    }
+
+    function buildWhatsAppSummaryText() {
+      const rawTitle = (document.getElementById('simulationTitleInput').value || '').trim();
+      const totalWeeklyMins = state.days.reduce((sum, d) => sum + (d.isOff ? 0 : d.workedMins), 0);
+      const targetWeeklyMins = state.targetWeeklyHours * 60;
+      const totalFormatted = formatDurationCompact(totalWeeklyMins);
+      const diff = totalWeeklyMins - targetWeeklyMins;
+
+      let statusLabel = 'Semana fechada';
+      if (diff < -1) {
+        statusLabel = `Faltam ${formatDurationCompact(Math.abs(diff))}`;
+      } else if (diff > 1) {
+        statusLabel = `Excede ${formatDurationCompact(diff)}`;
+      }
+
+      const offDays = state.days.filter(d => d.isOff).map(d => d.name);
+      const offDaysLabel = offDays.length > 0 ? offDays.join(', ') : 'Nenhuma';
+      const shiftLabel = state.shiftType === 'noturna'
+        ? 'Jornada noturna (hora reduzida 52m30s - Art. 73 CLT)'
+        : 'Jornada diurna';
+
+      const lines = [
+        '*SIMULAÇÃO DE JORNADA 5x2 — IMPACTO CONTABILIDADE*',
+        ''
+      ];
+
+      if (rawTitle) {
+        lines.push(`*Empresa / Identificação:* ${rawTitle}`);
+      }
+      lines.push(`*Turno:* ${shiftLabel}`);
+      lines.push(`*Carga semanal:* ${totalFormatted} de ${state.targetWeeklyHours}h00 (${statusLabel})`);
+      lines.push(`*Folgas na semana:* ${offDaysLabel}`);
+      lines.push('');
+      lines.push('*Escala semanal:*');
+
+      state.days.forEach(day => {
+        if (day.isOff) {
+          lines.push(`• *${day.name}:* Folga (0h00)`);
+        } else {
+          const lockTag = day.locked ? ' [fixo]' : '';
+          lines.push(`• *${day.name}:* ${day.entry}–${day.lunchOut} / ${day.lunchIn}–${day.exit} (*${formatDurationCompact(day.workedMins)}*)${lockTag}`);
+        }
+      });
+
+      lines.push('');
+      lines.push('_Ferramenta desenvolvida pela Impacto Contabilidade_');
+
+      return lines.join('\n');
+    }
+
+    let whatsappBtnResetTimer = null;
+    async function copyWhatsAppSummary() {
+      const summary = buildWhatsAppSummaryText();
+      const success = await copyTextToClipboardSafe(summary);
+      const labelEl = document.getElementById('copyWhatsappBtnText');
+
+      if (success) {
+        if (labelEl) {
+          labelEl.textContent = 'Resumo copiado!';
+          clearTimeout(whatsappBtnResetTimer);
+          whatsappBtnResetTimer = setTimeout(() => {
+            labelEl.textContent = 'Copiar resumo para WhatsApp';
+          }, 2600);
+        }
+        showFeedbackToast('Resumo copiado para colar no WhatsApp!');
+      } else {
+        showFeedbackToast('Não foi possível acessar a área de transferência.');
+      }
+    }
+
+    // =========================================================================
+    // GERAÇÃO E DOWNLOAD DIRETO DE PDF EM MEMÓRIA (VIA jsPDF)
+    // =========================================================================
+
+    function downloadSchedulePDF() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showFeedbackToast('Biblioteca de PDF carregando. Tente novamente em instantes.');
+        return;
+      }
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({
+          orientation: 'portrait',
+          unit: 'mm',
+          format: 'a4'
+        });
+
+        const rawTitle = (document.getElementById('simulationTitleInput').value || '').trim();
+        const baseEntry = document.getElementById('baseEntryInput').value || '08:00';
+        const baseLunchOut = document.getElementById('baseLunchOutInput').value || '12:00';
+        const baseLunchIn = document.getElementById('baseLunchInInput').value || '13:00';
+        const baseExit = document.getElementById('baseExitInput').value || '17:00';
+
+        const totalWeeklyMins = state.days.reduce((sum, d) => sum + (d.isOff ? 0 : d.workedMins), 0);
+        const targetWeeklyMins = state.targetWeeklyHours * 60;
+        const totalFormatted = formatDurationCompact(totalWeeklyMins);
+        const diff = totalWeeklyMins - targetWeeklyMins;
+
+        const workCount = state.days.filter(d => !d.isOff).length;
+        const offDays = state.days.filter(d => d.isOff).map(d => d.name);
+        const offDaysLabel = offDays.length > 0 ? offDays.join(', ') : 'Nenhuma';
+
+        const adjMap = {
+          exit: 'Saída',
+          entry: 'Entrada',
+          lunch: 'Intervalo'
+        };
+
+        // ---------------------------------------------------------------------
+        // 1. CABEÇALHO INSTITUCIONAL + EMBLEMA VETORIAL IMPACTO CONTABILIDADE
+        // ---------------------------------------------------------------------
+        const cx = 24;
+        const cy = 22;
+        // Círculo laranja oficial (#F27B21)
+        doc.setFillColor(242, 123, 33);
+        doc.circle(cx, cy, 8, 'F');
+        // Fenda superior branca
+        doc.setFillColor(255, 255, 255);
+        doc.rect(cx - 0.45, cy - 8.2, 0.9, 3.2, 'F');
+        // Anel circular branco superior
+        doc.circle(cx, cy - 2.7, 3.3, 'F');
+        // Contorno branco da haste inferior
+        doc.roundedRect(cx - 2.0, cy - 0.4, 4.0, 7.5, 1.8, 1.8, 'F');
+        // Recorte inferior direito branco
+        doc.rect(cx + 0.6, cy + 6.4, 2.3, 2.0, 'F');
+        // Ponto circular cinza-chumbo (#3A3A3A)
+        doc.setFillColor(58, 58, 58);
+        doc.circle(cx, cy - 2.7, 1.85, 'F');
+        // Haste cinza-chumbo (#3A3A3A)
+        doc.roundedRect(cx - 1.35, cy + 0.5, 2.7, 5.8, 1.2, 1.2, 'F');
+
+        // Tipografia da marca ao lado do emblema
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(16);
+        doc.setTextColor(58, 58, 58);
+        doc.text('IMPACTO', 35, 22.4);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(242, 123, 33);
+        doc.text('CONTABILIDADE', 35.2, 26.8, { charSpace: 1.35 });
+
+        // Título e data à direita
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('pt-BR');
+        const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(14);
+        doc.setTextColor(30, 32, 37);
+        doc.text('Simulação de Jornada 5x2', 194, 21.8, { align: 'right' });
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.setTextColor(113, 113, 122);
+        doc.text(`Emitido em ${dateStr} às ${timeStr}`, 194, 26.8, { align: 'right' });
+
+        // Linha divisória laranja institucional
+        doc.setDrawColor(242, 123, 33);
+        doc.setLineWidth(0.75);
+        doc.line(16, 33.5, 194, 33.5);
+
+        // ---------------------------------------------------------------------
+        // 2. CARD DE RESUMO DOS PARÂMETROS DA SIMULAÇÃO
+        // ---------------------------------------------------------------------
+        doc.setFillColor(248, 249, 250);
+        doc.setDrawColor(226, 229, 236);
+        doc.setLineWidth(0.3);
+        doc.roundedRect(16, 39, 178, 45, 3, 3, 'FD');
+
+        // Barra vertical laranja de destaque no card
+        doc.setFillColor(242, 123, 33);
+        doc.rect(16, 39, 2.2, 45, 'F');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(242, 123, 33);
+        doc.text('RESUMO DA SIMULAÇÃO', 23, 46);
+
+        // Linha 1: Empresa / Identificação
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.setTextColor(82, 88, 102);
+        doc.text('Empresa / Identificação:', 23, 53.5);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(30, 32, 37);
+        const displayTitle = rawTitle || 'Não informada';
+        const clippedTitle = doc.splitTextToSize(displayTitle, 124)[0];
+        doc.text(clippedTitle, 63, 53.5);
+
+        // Linha 2: Turno e Parte ajustada
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(82, 88, 102);
+        doc.text('Turno:', 23, 61.5);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(30, 32, 37);
+        doc.text(
+          state.shiftType === 'noturna' ? 'Jornada noturna (CLT 52m30s)' : 'Jornada diurna',
+          35.5,
+          61.5
+        );
+
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(82, 88, 102);
+        doc.text('Parte ajustada:', 118, 61.5);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(30, 32, 37);
+        doc.text(adjMap[state.adjustmentTarget] || 'Saída', 143.5, 61.5);
+
+        // Linha 3: Carga alvo e Dias de folga
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(82, 88, 102);
+        doc.text('Carga alvo:', 23, 69.5);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(30, 32, 37);
+        doc.text(`${state.targetWeeklyHours}h00 (${workCount} dias úteis / ${offDays.length} folgas)`, 42.5, 69.5);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(82, 88, 102);
+        doc.text('Dias de folga:', 118, 69.5);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(217, 101, 20);
+        doc.text(offDaysLabel, 141.5, 69.5);
+
+        // Linha 4: Total simulado e Status badge
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(82, 88, 102);
+        doc.text('Total simulado:', 23, 77.5);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(30, 32, 37);
+        doc.text(`${totalFormatted} de ${state.targetWeeklyHours}h00 por semana`, 49.5, 77.5);
+
+        // Pílula de status à direita
+        let statusText = 'Semana fechada';
+        let pillBg = [236, 253, 243];
+        let pillFg = [2, 122, 72];
+        if (diff < -1) {
+          statusText = `Faltam ${formatDurationCompact(Math.abs(diff))}`;
+          pillBg = [255, 250, 235];
+          pillFg = [181, 71, 8];
+        } else if (diff > 1) {
+          statusText = `Excede ${formatDurationCompact(diff)}`;
+          pillBg = [254, 243, 242];
+          pillFg = [180, 35, 24];
+        }
+
+        doc.setFillColor(pillBg[0], pillBg[1], pillBg[2]);
+        doc.roundedRect(148, 72.5, 41, 7, 3.5, 3.5, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(pillFg[0], pillFg[1], pillFg[2]);
+        doc.text(statusText, 168.5, 77.1, { align: 'center' });
+
+        // ---------------------------------------------------------------------
+        // 3. FAIXA DE HORÁRIO BASE INFORMADO
+        // ---------------------------------------------------------------------
+        doc.setFillColor(244, 245, 247);
+        doc.roundedRect(16, 89, 178, 10, 2, 2, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(82, 88, 102);
+        doc.text('Horário base informado:', 21, 95.2);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(30, 32, 37);
+        doc.text(
+          `Entrada ${baseEntry}   •   Saída intervalo ${baseLunchOut}   •   Volta ${baseLunchIn}   •   Saída ${baseExit}`,
+          59,
+          95.2
+        );
+
+        // ---------------------------------------------------------------------
+        // 4. TABELA SEMANAL DETALHADA (7 DIAS)
+        // ---------------------------------------------------------------------
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(30, 32, 37);
+        doc.text('Novo horário semanal (Escala 5x2)', 16, 107.5);
+
+        const tableTop = 112;
+        const headerHeight = 9.5;
+        const rowHeight = 11;
+
+        // Cabeçalho da tabela
+        doc.setFillColor(34, 34, 38);
+        doc.rect(16, tableTop, 178, headerHeight, 'F');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(255, 255, 255);
+        const headerTextY = tableTop + 6.3;
+        doc.text('Dia', 20, headerTextY);
+        doc.text('Situação', 42, headerTextY);
+        doc.text('Entrada', 85, headerTextY, { align: 'center' });
+        doc.text('Sai p/ intervalo', 112, headerTextY, { align: 'center' });
+        doc.text('Volta', 138, headerTextY, { align: 'center' });
+        doc.text('Saída', 162, headerTextY, { align: 'center' });
+        doc.text('Total', 190, headerTextY, { align: 'right' });
+
+        // Linhas dos 7 dias
+        state.days.forEach((day, index) => {
+          const rowY = tableTop + headerHeight + (index * rowHeight);
+          const textY = rowY + 7.1;
+
+          if (day.isOff) {
+            doc.setFillColor(255, 244, 236);
+          } else if (index % 2 === 1) {
+            doc.setFillColor(250, 250, 252);
+          } else {
+            doc.setFillColor(255, 255, 255);
+          }
+
+          doc.rect(16, rowY, 178, rowHeight, 'F');
+          doc.setDrawColor(226, 229, 236);
+          doc.setLineWidth(0.25);
+          doc.line(16, rowY + rowHeight, 194, rowY + rowHeight);
+
+          // Coluna Dia
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(9.5);
+          doc.setTextColor(30, 32, 37);
+          doc.text(day.name, 20, textY);
+
+          if (day.isOff) {
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.5);
+            doc.setTextColor(217, 101, 20);
+            doc.text('Folga', 42, textY);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(156, 163, 175);
+            doc.text('—', 85, textY, { align: 'center' });
+            doc.text('—', 112, textY, { align: 'center' });
+            doc.text('—', 138, textY, { align: 'center' });
+            doc.text('—', 162, textY, { align: 'center' });
+
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(113, 113, 122);
+            doc.text('0h00', 190, textY, { align: 'right' });
+          } else {
+            doc.setFont('helvetica', day.locked ? 'bold' : 'normal');
+            doc.setFontSize(8.5);
+            if (day.locked) {
+              doc.setTextColor(217, 101, 20);
+              doc.text('Trabalha (fixo)', 42, textY);
+            } else {
+              doc.setTextColor(82, 88, 102);
+              doc.text('Trabalha', 42, textY);
+            }
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9.5);
+            doc.setTextColor(30, 32, 37);
+            doc.text(day.entry, 85, textY, { align: 'center' });
+            doc.text(day.lunchOut, 112, textY, { align: 'center' });
+            doc.text(day.lunchIn, 138, textY, { align: 'center' });
+            doc.text(day.exit, 162, textY, { align: 'center' });
+
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(30, 32, 37);
+            doc.text(formatDurationCompact(day.workedMins), 190, textY, { align: 'right' });
+          }
+        });
+
+        // Rodapé da tabela com Total da semana
+        const footerRowY = tableTop + headerHeight + (state.days.length * rowHeight);
+        doc.setFillColor(244, 245, 247);
+        doc.rect(16, footerRowY, 178, 11.5, 'F');
+        doc.setDrawColor(209, 213, 223);
+        doc.setLineWidth(0.35);
+        doc.rect(16, tableTop, 178, headerHeight + (state.days.length * rowHeight) + 11.5, 'S');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9.5);
+        doc.setTextColor(30, 32, 37);
+        doc.text('Total da semana', 162, footerRowY + 7.5, { align: 'right' });
+
+        doc.setFontSize(10.5);
+        doc.setTextColor(242, 123, 33);
+        doc.text(totalFormatted, 190, footerRowY + 7.5, { align: 'right' });
+
+        // Nota legal CLT caso seja jornada noturna
+        if (state.shiftType === 'noturna') {
+          const noteY = footerRowY + 18;
+          doc.setFillColor(255, 244, 236);
+          doc.setDrawColor(245, 184, 140);
+          doc.setLineWidth(0.3);
+          doc.roundedRect(16, noteY, 178, 14, 2.5, 2.5, 'FD');
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8);
+          doc.setTextColor(217, 101, 20);
+          doc.text('Observação CLT (Art. 73, §1º):', 20, noteY + 5.5);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setTextColor(82, 88, 102);
+          doc.text(
+            'Na jornada noturna (entre 22:00 e 05:00), cada hora computada equivale a 52 minutos e 30 segundos no relógio.',
+            20,
+            noteY + 10.5
+          );
+        }
+
+        // ---------------------------------------------------------------------
+        // 5. RODAPÉ INSTITUCIONAL DA PÁGINA A4
+        // ---------------------------------------------------------------------
+        doc.setDrawColor(226, 229, 236);
+        doc.setLineWidth(0.3);
+        doc.line(16, 274, 194, 274);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(82, 88, 102);
+        doc.text('Ferramenta desenvolvida pela Impacto Contabilidade', 105, 280, { align: 'center' });
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(140, 145, 158);
+        doc.text('Simulação de jornada 5x2 gerada eletronicamente para apoio ao planejamento de escalas.', 105, 285, { align: 'center' });
+
+        // Nome de arquivo limpo e seguro para download
+        const safeSlug = rawTitle
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 40);
+
+        const fileName = safeSlug
+          ? `simulacao-jornada-5x2-${safeSlug}.pdf`
+          : 'simulacao-jornada-5x2-impacto.pdf';
+
+        doc.save(fileName);
+        showFeedbackToast('PDF gerado e baixado com sucesso!');
+      } catch (err) {
+        showFeedbackToast('Não foi possível gerar o PDF neste navegador.');
+      }
+    }
+
+    // =========================================================================
+    // INICIALIZAÇÃO E SINCRONIZAÇÃO DE HASH (#diurna / #noturna) E TEMA
+    // =========================================================================
+    function syncFromUrlHash() {
+      const hash = (window.location.hash || '').toLowerCase();
+      if (hash === '#noturna') {
+        setShiftType('noturna', false);
+      } else {
+        setShiftType('diurna', false);
+      }
+    }
+
+    window.addEventListener('hashchange', syncFromUrlHash);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme(getSavedTheme(), false);
+
+      if (!window.location.hash) {
+        try {
+          history.replaceState(null, '', '#diurna');
+        } catch (e) {
+          // Ignora restrições de history em iframes
+        }
+      }
+      syncFromUrlHash();
+    });
+  </script>
+</body>
+</html>
